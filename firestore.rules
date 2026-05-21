@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /user_profiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+    }
+
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.author_id == request.auth.uid;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn()
+        && resource.data.author_id == request.auth.uid;
+    }
+
+    match /groups/{groupId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.creator_id == request.auth.uid;
+      allow update: if isSignedIn();
+    }
+
+    match /comments/{commentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.author_id == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.author_id == request.auth.uid;
+    }
+
+    match /likes/{likeId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.user_id == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.user_id == request.auth.uid;
+    }
+
+    match /group_members/{memberId} {
+      allow read, create, delete: if isSignedIn();
+    }
+
+    match /production_records/{recordId} {
+      allow read, update, delete: if isSignedIn()
+        && resource.data.user_id == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.user_id == request.auth.uid;
+    }
+
+    match /products/{productId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.sellerId == request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && resource.data.sellerId == request.auth.uid;
+    }
+
+    match /water_sensor_data/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /pump_logs/{docId} {
+      allow read, create: if isSignedIn();
+    }
+
+  }
+}
